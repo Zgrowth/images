@@ -1,0 +1,133 @@
+// ========================================================================
+//  others variables
+// ========================================================================
+$component-interval = 16rem
+$box-border-radius = 12rem
+$content-max-width = 880rem
+$scrollbar-size = 8rem
+$header-height = 60rem
+$left-side-width = 240rem
+$left-side-padding = 20rem
+$left-side-folded-width = 86rem
+
+// 新公共布局使用实际像素，历史 rem 保持原换算。
+$picx-content-max-width = 1264px
+$picx-mobile-breakpoint = 767px
+$picx-desktop-breakpoint = 1280px
+
+
+// ========================================================================================
+// media query
+// ========================================================================================
+$media-max-width-tablet-2 = 1200px                       // media query max width (tablet-2)
+$media-max-width-tablet = 1000px                          // media query max width (tablet)
+$media-max-width-mobile = 700px                          // media query max width (mobile)
+
+picx-tablet-2() {
+  @media (max-width $media-max-width-tablet-2) {
+    { block }
+  }
+}
+
+
+picx-tablet() {
+  @media (max-width $media-max-width-tablet) {
+    { block }
+  }
+}
+
+
+picx-mobile() {
+  @media (max-width $media-max-width-mobile) {
+    { block }
+  }
+}
+
+
+// ========================================================================================
+// z-index
+// ========================================================================================
+$z-index-1 = 1001
+$z-index-2 = 1002
+$z-index-3 = 1003
+$z-index-4 = 1004
+$z-index-5 = 1005
+$z-index-6 = 1006
+$z-index-7 = 1007
+$z-index-8 = 1008
+$z-index-9 = 1009
+
+
+// ========================================================================================
+// light mode color
+// ========================================================================================
+$background-color = #fff
+$background-color-2 = #f6f8fb
+$background-color-3 = darken($background-color, 10%)
+
+$text-color = #50505c
+$text-color-2 = darken($text-color, 10%)
+$text-color-3 = darken($text-color, 5%)
+$text-color-4 = lighten($text-color, 30%)
+$text-color-5 = lighten($text-color, 90%)
+
+$border-color = darken($background-color, 20%)
+
+$shadow-color = rgba(0, 0, 0, 0.25)
+$shadow-hover-color = rgba(0, 0, 0, 0.45)
+
+$scrollbar-color = darken($background-color, 20%)
+$scroll-bar-bg-color = darken($background-color, 30%)
+
+$await-upload-color = #e6a23c
+$uploading-color = #409eff
+$uploaded-color = #67c23a
+
+
+// ========================================================================================
+// dark mode color
+// ========================================================================================
+$dark-background-color = #2a2a2f
+$dark-background-color-2 = darken($dark-background-color, 10%)
+$dark-background-color-3 = darken($dark-background-color, 15%)
+
+$dark-text-color = #bebec6
+$dark-text-color-2 = lighten($dark-text-color, 30%)
+$dark-text-color-3 = lighten($dark-text-color, 20%)
+$dark-text-color-4 = darken($dark-text-color, 20%)
+$dark-text-color-5 = darken($dark-text-color, 80%)
+
+$dark-border-color = lighten($dark-background-color, 20%)
+
+$dark-shadow-color = rgba(128, 128, 128, 0.25)
+$dark-shadow-hover-color = rgba(128, 128, 128, 0.45)
+
+$dark-scrollbar-color = darken($dark-background-color, 20%)
+$dark-scroll-bar-bg-color = lighten($dark-background-color, 30%)
+
+$dark-await-upload-color = darken($await-upload-color, 30%)
+$dark-uploading-color = darken($uploading-color, 30%)
+$dark-uploaded-color = darken($uploaded-color, 30%)
+
+
+root-color(mode) {
+  --background-color var(--picx-color-surface)
+  --background-color-2 var(--picx-color-bg)
+  --background-color-3 var(--picx-color-surface-muted)
+  --text-color var(--picx-color-text)
+  --text-color-2 var(--picx-color-text)
+  --text-color-3 var(--picx-color-text)
+  --text-color-4 var(--picx-color-text-muted)
+  --text-color-5 var(--picx-color-surface)
+  --border-color var(--picx-color-border)
+  --shadow-color var(--picx-color-shadow)
+  --shadow-hover-color var(--picx-color-shadow-hover)
+  --scrollbar-color var(--picx-color-control-border)
+  --scroll-bar-bg-color var(--picx-color-control-border)
+  --await-upload-color var(--picx-color-warning)
+  --uploading-color var(--picx-color-primary)
+  --uploaded-color var(--picx-color-success)
+}
+
+
+
