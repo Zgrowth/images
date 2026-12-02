@@ -48,7 +48,7 @@
 
 熟悉的圖床服務依然保留，透過 GitHub API，將圖片託管到你的 GitHub 儲存庫，支援目錄管理、批次操作，以及一鍵複製 Markdown / HTML / BBCode 等格式的圖片連結。
 
-使用服務密碼登入，系統會自動取得 GitHub Token，無需手動貼上長 Token。查看 [圖床使用指南](https://picx-docs.xpoet.cn/usage-guide/get-start.html)，或直接 [進入圖床](https://picx.xpoet.cn/images-hosting/)。
+登入時可輸入 GitHub 儲存庫名稱（預設為 `picx-images-hosting`）：目前帳號下已有同名儲存庫時直接使用，不存在時自動建立。使用服務密碼登入即可取得 GitHub Token，無需手動貼上長 Token。查看 [圖床使用指南](https://picx-docs.xpoet.cn/usage-guide/get-start.html)，或直接 [進入圖床](https://picx.xpoet.cn/images-hosting/)。
 
 ## 參與與支持
 

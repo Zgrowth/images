@@ -38,7 +38,7 @@
 
 熟悉的图床服务依然保留，基于 GitHub API，将图片托管到你的 GitHub 仓库，支持目录管理、批量操作，以及一键复制 Markdown / HTML / BBCode 等格式的图片链接。
 
-使用服务密码登录，系统会自动获取 GitHub Token，无需手动粘贴长 Token。
+登录时可填写 GitHub 仓库名（默认 `picx-images-hosting`）：当前账号下已有同名仓库时直接使用，不存在时自动创建。使用服务密码登录即可获取 GitHub Token，无需手动粘贴长 Token。
 
 ## 开源许可
 

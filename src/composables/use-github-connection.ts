@@ -10,7 +10,7 @@ export function useGithubConnection() {
   const connection = computed(() => store.connection)
   const busy = computed(() => connection.value.phase === 'validating' || connection.value.phase === 'initializing')
 
-  function connect(token: string): Promise<boolean> {
+  function connect(token: string, repoName?: string): Promise<boolean> {
     if (pending?.attemptId === store.connectionAttemptId && busy.value) {
       return pending.promise
     }
@@ -18,7 +18,7 @@ export function useGithubConnection() {
     const isCurrent = () => attemptId === store.connectionAttemptId
     const promise = (async () => {
       try {
-        const result = await connectGitHub({ token, previous: { owner: store.getUserConfigInfo.owner, repo: store.getUserConfigInfo.repo, branch: store.getUserConfigInfo.branch } }, (step) => {
+        const result = await connectGitHub({ token, repoName, previous: { owner: store.getUserConfigInfo.owner, repo: store.getUserConfigInfo.repo, branch: store.getUserConfigInfo.branch } }, (step) => {
           if (isCurrent()) {
             store.connection = { phase: 'initializing', attemptId, step }
           }

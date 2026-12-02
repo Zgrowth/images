@@ -341,7 +341,10 @@
       "share": "生成图片链接"
     },
     "password_title": "使用密码连接",
-    "password_description": "输入服务密码以获取 GitHub Token。密码不会保存在此浏览器中。",
+    "password_description": "选择或输入 GitHub 仓库名。已有仓库会直接使用；不存在时会自动创建。输入服务密码以获取 GitHub Token，密码不会保存在此浏览器中。",
+    "repository_label": "GitHub 仓库名",
+    "repository_placeholder": "例如：picx-images-hosting",
+    "repository_required": "请输入 GitHub 仓库名。",
     "password_label": "登录密码",
     "password_placeholder": "请输入登录密码",
     "password_continue": "连接",

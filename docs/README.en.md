@@ -48,7 +48,7 @@ Originally built for GitHub image hosting, PicX has evolved into a complete tool
 
 The familiar image hosting service is still available. Using the GitHub API, PicX hosts images in your own GitHub repository, with directory management, batch operations, and one-click copying of image links in Markdown, HTML, BBCode, and other formats.
 
-Sign in with your service password to retrieve a GitHub token automatically—no need to paste a long token. Read the [image hosting guide](https://picx-docs.xpoet.cn/usage-guide/get-start.html) or [open image hosting](https://picx.xpoet.cn/images-hosting/).
+Enter a GitHub repository name when signing in (default: `picx-images-hosting`). An existing repository under your account is used; otherwise, it is created automatically. Sign in with your service password to retrieve a GitHub token—no need to paste a long token. Read the [image hosting guide](https://picx-docs.xpoet.cn/usage-guide/get-start.html) or [open image hosting](https://picx.xpoet.cn/images-hosting/).
 
 ## Contribute and Support
 

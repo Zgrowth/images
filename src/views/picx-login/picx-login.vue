@@ -24,6 +24,26 @@
           {{ $t('connection.password_description') }}
         </p>
         <div class="token-field">
+          <label for="connection-repository">{{ $t('connection.repository_label') }}</label>
+          <div class="token-input-wrap" :class="{ invalid: repositoryErrorKey }">
+            <input
+              id="connection-repository"
+              ref="repositoryInput"
+              v-model="repositoryDraft"
+              type="text"
+              :placeholder="$t('connection.repository_placeholder')"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              :disabled="pending"
+              @input="repositoryRequired = false"
+            >
+          </div>
+          <p v-if="repositoryErrorKey" id="repository-error" class="connection-error" role="alert">
+            {{ $t(repositoryErrorKey) }}
+          </p>
+        </div>
+        <div class="token-field">
           <label for="connection-password">{{ $t('connection.password_label') }}</label>
           <div class="token-input-wrap" :class="{ invalid: errorKey }">
             <input
@@ -71,6 +91,7 @@
 /* eslint vue/block-order: ["error", { order: ["template", "script", "style"] }] */
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { fetchGitHubToken } from '@/common/api'
+import { INIT_REPO_NAME } from '@/common/constant'
 import PicxIcon from '@/components/picx-icon/picx-icon.vue'
 import { useGithubConnection } from '@/composables/use-github-connection'
 import router from '@/router'
@@ -78,6 +99,9 @@ import { store } from '@/stores'
 import { cleanConnectionQuery, connectionReturnTo } from '@/utils/login-navigation'
 
 const { connection, busy, connect, restore } = useGithubConnection()
+const repositoryDraft = ref(INIT_REPO_NAME)
+const repositoryRequired = ref(false)
+const repositoryInput = useTemplateRef<HTMLInputElement>('repositoryInput')
 const loggedInAccount = computed(() => {
   const config = store.getters.getUserConfigInfo
   return config.logined ? config.owner : ''
@@ -89,6 +113,7 @@ const passwordErrorKey = ref('')
 const passwordPending = ref(false)
 const passwordInput = useTemplateRef<HTMLInputElement>('passwordInput')
 const pending = computed(() => passwordPending.value || busy.value)
+const repositoryErrorKey = computed(() => repositoryRequired.value ? 'connection.repository_required' : '')
 const errorKey = computed(() => {
   if (passwordRequired.value)
     return 'connection.password_required'
@@ -114,8 +139,13 @@ const progressKey = computed(() => {
 async function submitPassword() {
   if (pending.value)
     return
+  repositoryRequired.value = !repositoryDraft.value.trim()
   passwordRequired.value = !passwordDraft.value.trim()
   passwordErrorKey.value = ''
+  if (repositoryRequired.value) {
+    repositoryInput.value?.focus()
+    return
+  }
   if (passwordRequired.value) {
     passwordInput.value?.focus()
     return
@@ -130,7 +160,7 @@ async function submitPassword() {
       return
     }
     passwordPending.value = false
-    if (await connect(tokenResult.data)) {
+    if (await connect(tokenResult.data, repositoryDraft.value.trim())) {
       passwordDraft.value = ''
       passwordVisible.value = false
       await router.replace(connectionReturnTo(router.currentRoute.value.query.returnTo))

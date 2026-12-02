@@ -12,6 +12,7 @@ import { INIT_REPO_BARNCH, INIT_REPO_NAME } from '@/common/constant'
 
 export interface ConnectionInput {
   token: string
+  repoName?: string
   previous: Pick<UserConfigInfoModel, 'owner' | 'repo' | 'branch'>
 }
 
@@ -34,8 +35,11 @@ export async function connectGitHub(
     return stale()
   }
   const owner = account.data.login
-  const reuseDirectory = input.previous.owner === owner && Boolean(input.previous.repo)
-  const repo = reuseDirectory ? input.previous.repo : INIT_REPO_NAME
+  const requestedRepo = input.repoName?.trim()
+  const reuseDirectory = input.previous.owner === owner
+    && Boolean(input.previous.repo)
+    && (!requestedRepo || input.previous.repo === requestedRepo)
+  const repo = requestedRepo || (reuseDirectory ? input.previous.repo : INIT_REPO_NAME)
   onStep('repository')
   let repository = await getConnectionRepository(input.token, owner, repo)
   if (!isCurrent()) {

@@ -45,7 +45,8 @@ export const test = base.extend<{ picx: PicxFixture }>({
     let connectionScenario: OpenPageOptions['connectionScenario']
     let repositoryCreated = true
     let branchInitialized = true
-    const contentPrefix = `/repos/${fixtureRepository.owner}/${fixtureRepository.repo}/contents/`
+    let connectionRepo = fixtureRepository.repo
+    const contentPrefix = () => `/repos/${fixtureRepository.owner}/${connectionRepo}/contents/`
 
     await page.route('**/*', async (route) => {
       const request = route.request()
@@ -94,14 +95,18 @@ export const test = base.extend<{ picx: PicxFixture }>({
         return
       }
 
-      const simulatedRepository = { name: fixtureRepository.repo, private: false, default_branch: fixtureRepository.branch, owner: { login: fixtureRepository.owner }, permissions: { push: true } }
+      const simulatedRepository = { name: connectionRepo, private: false, default_branch: fixtureRepository.branch, owner: { login: fixtureRepository.owner }, permissions: { push: true } }
       if (connectionScenario === 'initialize' && url.origin === 'https://api.github.com') {
         if (method === 'POST' && url.pathname === '/user/repos' && !repositoryCreated) {
+          const payload: unknown = request.postDataJSON()
+          if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !('name' in payload) || typeof payload.name !== 'string')
+            throw new Error('Expected simulated repository creation payload')
+          connectionRepo = payload.name
           repositoryCreated = true
-          await route.fulfill({ status: 201, json: simulatedRepository })
+          await route.fulfill({ status: 201, json: { ...simulatedRepository, name: connectionRepo } })
           return
         }
-        if (method === 'PUT' && url.pathname === `${contentPrefix}README.md` && repositoryCreated && !branchInitialized) {
+        if (method === 'PUT' && url.pathname === `/repos/${fixtureRepository.owner}/${connectionRepo}/contents/README.md` && repositoryCreated && !branchInitialized) {
           branchInitialized = true
           await route.fulfill({ status: 201, json: { commit: { sha: 'fixture-init-commit' } } })
           return
@@ -112,17 +117,19 @@ export const test = base.extend<{ picx: PicxFixture }>({
           await route.fulfill({ json: { id: 42, login: fixtureRepository.owner, name: 'Fixture User', email: null, avatar_url: '' } })
           return
         }
-        if (url.pathname === `/repos/${fixtureRepository.owner}/${fixtureRepository.repo}`) {
+        const repositoryMatch = url.pathname.match(new RegExp(`^/repos/${fixtureRepository.owner}/([^/]+)$`))
+        if (repositoryMatch) {
+          connectionRepo = decodeURIComponent(repositoryMatch[1]!)
           if (repositoryCreated)
-            await route.fulfill({ json: simulatedRepository })
+            await route.fulfill({ json: { ...simulatedRepository, name: connectionRepo } })
           else await route.fulfill(createFailureFixture('not-found'))
           return
         }
-        if (url.pathname === `/repos/${fixtureRepository.owner}/${fixtureRepository.repo}/branches`) {
+        if (url.pathname === `/repos/${fixtureRepository.owner}/${connectionRepo}/branches`) {
           await route.fulfill({ json: branchInitialized ? [{ name: fixtureRepository.branch }] : [] })
           return
         }
-        if (url.pathname === `/repos/${fixtureRepository.owner}/${fixtureRepository.repo}/branches/${fixtureRepository.branch}`) {
+        if (url.pathname === `/repos/${fixtureRepository.owner}/${connectionRepo}/branches/${fixtureRepository.branch}`) {
           if (branchInitialized)
             await route.fulfill({ json: { name: fixtureRepository.branch } })
           else await route.fulfill(createFailureFixture('not-found'))
@@ -140,7 +147,7 @@ export const test = base.extend<{ picx: PicxFixture }>({
         return
       }
 
-      if (settingsWritable && url.origin === 'https://api.github.com' && method === 'PUT' && url.pathname === `${contentPrefix}.settings`) {
+      if (settingsWritable && url.origin === 'https://api.github.com' && method === 'PUT' && url.pathname === `${contentPrefix()}.settings`) {
         const payload: unknown = request.postDataJSON()
         if (!payload || typeof payload !== 'object' || !('content' in payload) || typeof payload.content !== 'string')
           throw new Error('Expected simulated settings content')
@@ -149,8 +156,8 @@ export const test = base.extend<{ picx: PicxFixture }>({
         return
       }
 
-      if (url.origin === 'https://api.github.com' && method === 'GET' && url.pathname.startsWith(contentPrefix)) {
-        const requestedPath = decodeURIComponent(url.pathname.slice(contentPrefix.length))
+      if (url.origin === 'https://api.github.com' && method === 'GET' && url.pathname.startsWith(contentPrefix())) {
+        const requestedPath = decodeURIComponent(url.pathname.slice(contentPrefix().length))
         // 现有目录 API 将根目录 / 拼成 contents//，兼容这一明确的根路径。
         const path = requestedPath === '/' ? '' : requestedPath
         if (path === '.settings') {
@@ -182,6 +189,7 @@ export const test = base.extend<{ picx: PicxFixture }>({
         connectionScenario = options.connectionScenario
         repositoryCreated = options.connectionScenario !== 'initialize'
         branchInitialized = options.connectionScenario !== 'initialize'
+        connectionRepo = fixtureRepository.repo
         contents = createDirectoryContentsFixture(options.directoryScenario)
         settings = createSettingsFixture()
         settingsWritable = Boolean(options.settingsWritable)

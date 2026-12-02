@@ -21,7 +21,7 @@ const account = { id: 42, login: 'fixture-owner', name: 'Fixture', email: null, 
 const repository = { owner: { login: account.login }, name: INIT_REPO_NAME, private: false, default_branch: 'actual-default', permissions: { push: true } }
 const missing = { ok: false, error: { kind: 'not-found', status: 404, retryable: false } } as const
 const input = { token: 'fixture-invalid-credential', previous: { owner: '', repo: '', branch: '' } }
-const run = (previous = input.previous, current = () => true) => connectGitHub({ ...input, previous }, () => {}, current)
+const run = (previous = input.previous, current = () => true, repoName?: string) => connectGitHub({ ...input, repoName, previous }, () => {}, current)
 
 beforeEach(() => {
   vi.restoreAllMocks()
@@ -54,6 +54,27 @@ describe('可重入的 GitHub 连接与初始化', () => {
     expect(api.initializeConnectionRepository).toHaveBeenCalledWith(input.token, account.login, INIT_REPO_NAME, 'actual-default')
   })
 
+  it('不存在时创建登录表单指定的仓库', async () => {
+    const repoName = 'my-image-library'
+    vi.mocked(api.getConnectionRepository).mockResolvedValueOnce(missing)
+    vi.mocked(api.createConnectionRepository).mockResolvedValueOnce({
+      ok: true,
+      data: { ...repository, name: repoName },
+    })
+    vi.mocked(api.verifyConnectionBranch).mockResolvedValueOnce(missing).mockResolvedValueOnce({
+      ok: true,
+      data: { name: 'actual-default' },
+    })
+
+    expect(await run(input.previous, () => true, repoName)).toMatchObject({
+      ok: true,
+      data: { repository: { repo: repoName, branch: 'actual-default' }, reuseDirectory: false },
+    })
+    expect(api.getConnectionRepository).toHaveBeenCalledWith(input.token, account.login, repoName)
+    expect(api.createConnectionRepository).toHaveBeenCalledWith(input.token, repoName)
+    expect(api.initializeConnectionRepository).toHaveBeenCalledWith(input.token, account.login, repoName, 'actual-default')
+  })
+
   it('已有仓库复用已保存分支，重连保留目录与浏览路径', async () => {
     const store = usePicxStore(pinia)
     Object.assign(store.getUserConfigInfo, createRepositoryFixture(), {
@@ -67,9 +88,39 @@ describe('可重入的 GitHub 连接与初始化', () => {
     expect(await useGithubConnection().connect(input.token)).toBe(true)
     expect(api.createConnectionRepository).not.toHaveBeenCalled()
     expect(api.initializeConnectionRepository).not.toHaveBeenCalled()
-    expect(api.verifyConnectionBranch).toHaveBeenCalledWith(input.token, account.login, INIT_REPO_NAME, 'custom-branch')
+    expect(api.verifyConnectionBranch).toHaveBeenCalledWith(input.token, account.login, createRepositoryFixture().repo, 'custom-branch')
     expect(store.getUserConfigInfo).toMatchObject({ selectedDir: 'albums/旧目录', selectedDirList: ['albums', '旧目录'], viewDir: 'other', branch: 'custom-branch' })
     expect(store.connection).toMatchObject({ phase: 'connected', visibility: 'public' })
+  })
+
+  it('优先使用登录表单指定的仓库名', async () => {
+    const repoName = 'my-image-library'
+    vi.mocked(api.getConnectionRepository).mockResolvedValueOnce({
+      ok: true,
+      data: { ...repository, name: repoName },
+    })
+    expect(await run(input.previous, () => true, repoName)).toMatchObject({
+      ok: true,
+      data: { repository: { repo: repoName }, reuseDirectory: false },
+    })
+    expect(api.getConnectionRepository).toHaveBeenCalledWith(input.token, account.login, repoName)
+    expect(api.createConnectionRepository).not.toHaveBeenCalled()
+  })
+
+  it('同名已保存仓库复用已有目录和分支', async () => {
+    const previous = { owner: account.login, repo: 'my-image-library', branch: 'custom-branch' }
+    vi.mocked(api.getConnectionRepository).mockResolvedValueOnce({
+      ok: true,
+      data: { ...repository, name: previous.repo },
+    })
+    vi.mocked(api.verifyConnectionBranch).mockResolvedValueOnce({ ok: true, data: { name: previous.branch } })
+
+    expect(await run(previous, () => true, previous.repo)).toMatchObject({
+      ok: true,
+      data: { repository: previous, reuseDirectory: true },
+    })
+    expect(api.getConnectionRepository).toHaveBeenCalledWith(input.token, account.login, previous.repo)
+    expect(api.createConnectionRepository).not.toHaveBeenCalled()
   })
 
   it('切换账户后不保留旧媒体缓存，保存失败仍保持旧身份', async () => {

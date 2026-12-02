@@ -37,6 +37,7 @@ for (const language of ['zh-CN', 'zh-TW', 'en'] as const) {
         await expect(page.locator('html')).toHaveAttribute('lang', language)
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       }
+      await expect(page.getByLabel(messages.connection.repository_label, { exact: true })).toHaveValue('picx-images-hosting')
       await expect(page.getByLabel(messages.connection.password_label, { exact: true })).toBeVisible()
       await openNavigation(page)
       await page.goto('/images/#/settings')

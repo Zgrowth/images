@@ -1,5 +1,19 @@
 import { expect, openNavigation, test } from './fixtures'
 
+test('仓库名必填，未填写时不请求密码服务', async ({ page, picx }) => {
+  let tokenRequests = 0
+  page.on('request', (request) => {
+    if (new URL(request.url()).origin === 'https://open.952737.xyz')
+      tokenRequests += 1
+  })
+  await picx.open('/?jump=0')
+  await page.getByLabel('GitHub 仓库名', { exact: true }).fill('')
+  await page.getByLabel('登录密码', { exact: true }).fill('fixture-password')
+  await page.getByRole('button', { name: '连接', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('请输入 GitHub 仓库名。')
+  expect(tokenRequests).toBe(0)
+})
+
 test('密码只通过 Token 服务 POST 正文发送，错误密码不会验证 GitHub', async ({ page, picx }) => {
   const requests: { method: string, url: string, body: string | null }[] = []
   let githubVerifications = 0
@@ -26,6 +40,25 @@ test('密码只通过 Token 服务 POST 正文发送，错误密码不会验证 
   expect(githubVerifications).toBe(0)
 })
 
+test('使用输入的仓库名，仓库不存在时自动创建', async ({ page, picx }) => {
+  const creations: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.origin === 'https://api.github.com' && url.pathname === '/user/repos' && request.method() === 'POST')
+      creations.push(request.postData() ?? '')
+  })
+
+  await picx.open('/?jump=0', { connectionScenario: 'initialize' })
+  const repositoryInput = page.getByLabel('GitHub 仓库名', { exact: true })
+  await expect(repositoryInput).toHaveValue('picx-images-hosting')
+  await repositoryInput.fill('my-image-library')
+  await page.getByLabel('登录密码', { exact: true }).fill('fixture-password')
+  await page.getByRole('button', { name: '连接', exact: true }).click()
+  await expect(page).toHaveURL(/#\/upload$/)
+  expect(creations).toEqual([JSON.stringify({ name: 'my-image-library', description: 'PicX images hosting repository', private: false })])
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('PICX_IH_CONFIG') ?? '{}').repo)).toBe('my-image-library')
+})
+
 test('密码换取 Token 后验证并持久化，失败后可重试', async ({ page, picx }) => {
   let attempts = 0
   await page.route('https://api.github.com/user?*', async (route) => {
@@ -47,8 +80,8 @@ test('密码换取 Token 后验证并持久化，失败后可重试', async ({ p
   await expect(input).toHaveCount(0)
   expect(await page.evaluate(() => {
     const config = JSON.parse(localStorage.getItem('PICX_IH_CONFIG') ?? '{}')
-    return { owner: config.owner, branch: config.branch, selectedDir: config.selectedDir, logined: config.logined, token: config.token }
-  })).toEqual({ owner: 'fixture-owner', branch: 'master', selectedDir: '/', logined: true, token: 'fixture-invalid-credential' })
+    return { owner: config.owner, repo: config.repo, branch: config.branch, selectedDir: config.selectedDir, logined: config.logined, token: config.token }
+  })).toEqual({ owner: 'fixture-owner', repo: 'picx-images-hosting', branch: 'master', selectedDir: '/', logined: true, token: 'fixture-invalid-credential' })
   expect(await page.evaluate(() => localStorage.getItem('PICX_IH_CONFIG'))).not.toContain('fixture-password')
   expect(attempts).toBe(2)
 })

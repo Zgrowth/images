@@ -341,7 +341,10 @@
       "share": "產生圖片連結"
     },
     "password_title": "使用密碼連接",
-    "password_description": "輸入服務密碼以取得 GitHub Token。密碼不會儲存在此瀏覽器中。",
+    "password_description": "選擇或輸入 GitHub 儲存庫名稱。已存在的儲存庫會直接使用；不存在時會自動建立。輸入服務密碼以取得 GitHub Token，密碼不會儲存在此瀏覽器中。",
+    "repository_label": "GitHub 儲存庫名稱",
+    "repository_placeholder": "例如：picx-images-hosting",
+    "repository_required": "請輸入 GitHub 儲存庫名稱。",
     "password_label": "登入密碼",
     "password_placeholder": "請輸入登入密碼",
     "password_continue": "連接",

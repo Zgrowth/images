@@ -8,6 +8,7 @@ test('登录页提供真实登录操作和未连接导航', async ({ page, picx 
   const main = page.getByRole('main')
   await expect(main).toHaveCount(1)
   await expect(main.getByRole('heading', { name: '使用密码连接', exact: true })).toBeVisible()
+  await expect(main.getByLabel('GitHub 仓库名', { exact: true })).toHaveValue('picx-images-hosting')
   await expect(main.getByRole('button', { name: '通过 GitHub 授权登录', exact: true })).toHaveCount(0)
   await expect(main.getByRole('button', { name: '连接', exact: true })).toBeVisible()
   await openNavigation(page)
