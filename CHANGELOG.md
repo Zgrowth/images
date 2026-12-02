@@ -2,6 +2,12 @@
 
 All notable changes of PicX are documented in this file.
 
+## 1.0.0 (2026-12-02)
+
+### ✨ Features
+
+* 初始版本 ([0f02add](https://github.com/Zgrowth/images/commit/0f02addd548c77e6ffc1358ca93043fd6cd0f1a0))
+
 ## [3.2.2](https://github.com/XPoet/picx/compare/v3.2.1...v3.2.2) (2026-11-09)
 
 ### 💄 UI Improvements
