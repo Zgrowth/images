@@ -2,6 +2,12 @@
 
 All notable changes of PicX are documented in this file.
 
+## [1.2.0](https://github.com/Zgrowth/images/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+### ✨ Features
+
+* add selectable login methods ([4fcfe3b](https://github.com/Zgrowth/images/commit/4fcfe3ba32436041c5d0cb1ef421e986eb645f7d))
+
 ## [1.1.0](https://github.com/Zgrowth/images/compare/v1.0.0...v1.1.0) (2026-12-02)
 
 ### ✨ Features
