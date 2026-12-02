@@ -2,6 +2,12 @@
 
 All notable changes of PicX are documented in this file.
 
+## [1.1.0](https://github.com/Zgrowth/images/compare/v1.0.0...v1.1.0) (2026-12-02)
+
+### ✨ Features
+
+* 登录时让用户填写仓库名 ([c3f9c35](https://github.com/Zgrowth/images/commit/c3f9c35d9203542d981951069afb06ad3e6b9132))
+
 ## 1.0.0 (2026-12-02)
 
 ### ✨ Features
