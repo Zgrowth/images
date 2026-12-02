@@ -40,6 +40,23 @@ test('密码只通过 Token 服务 POST 正文发送，错误密码不会验证 
   expect(githubVerifications).toBe(0)
 })
 
+test('GitHub Token 登录直接验证 Token，不请求密码换取服务', async ({ page, picx }) => {
+  let tokenServiceRequests = 0
+  page.on('request', (request) => {
+    if (new URL(request.url()).origin === 'https://open.952737.xyz')
+      tokenServiceRequests += 1
+  })
+
+  await picx.open('/?jump=0', { connectionScenario: 'ready' })
+  await page.getByRole('radio', { name: 'GitHub Token', exact: true }).check({ force: true })
+  const tokenInput = page.getByRole('textbox', { name: 'GitHub Token', exact: true })
+  await tokenInput.fill('fixture-invalid-credential')
+  await page.getByRole('button', { name: '连接', exact: true }).click()
+  await expect(page).toHaveURL(/#\/upload$/)
+  expect(tokenServiceRequests).toBe(0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('PICX_IH_CONFIG') ?? '{}').token)).toBe('fixture-invalid-credential')
+})
+
 test('使用输入的仓库名，仓库不存在时自动创建', async ({ page, picx }) => {
   const creations: string[] = []
   page.on('request', (request) => {
@@ -124,7 +141,7 @@ test('登录卡片桌面与 375px、长英文暗色及键盘可用', async ({ pa
   const input = page.getByLabel('登录密码', { exact: true })
   await input.focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: '显示密码', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: '显示凭据', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(input).toHaveAttribute('type', 'text')
   await page.keyboard.press('Enter')

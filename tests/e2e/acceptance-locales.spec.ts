@@ -38,7 +38,7 @@ for (const language of ['zh-CN', 'zh-TW', 'en'] as const) {
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       }
       await expect(page.getByLabel(messages.connection.repository_label, { exact: true })).toHaveValue('picx-images-hosting')
-      await expect(page.getByLabel(messages.connection.password_label, { exact: true })).toBeVisible()
+      await expect(page.getByRole('textbox', { name: messages.connection.password_label, exact: true })).toBeVisible()
       await openNavigation(page)
       await page.goto('/images/#/settings')
       // 1440px 显示区在 200% 缩放下等效 720 CSS px。原生浏览器缩放另存手工证据。

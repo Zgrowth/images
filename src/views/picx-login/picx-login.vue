@@ -13,16 +13,27 @@
       </ol>
     </header>
     <div class="connection-cards">
-      <form class="connection-card" @submit.prevent="submitPassword">
+      <form class="connection-card" @submit.prevent="submitLogin">
         <div class="card-heading">
           <span class="login-icon"><PicxIcon name="key-round" :size="28" /></span>
         </div>
-        <h2 id="password-title">
-          {{ $t('connection.password_title') }}
+        <h2 id="login-title">
+          {{ $t('connection.login_title') }}
         </h2>
-        <p id="password-description">
-          {{ $t('connection.password_description') }}
+        <p id="login-description">
+          {{ $t('connection.login_description') }}
         </p>
+        <div class="login-method-field">
+          <label>{{ $t('connection.login_method_label') }}</label>
+          <el-radio-group v-model="loginMethod" :disabled="pending" @change="resetCredential">
+            <el-radio value="password">
+              {{ $t('connection.password_method') }}
+            </el-radio>
+            <el-radio value="token">
+              {{ $t('connection.token_method') }}
+            </el-radio>
+          </el-radio-group>
+        </div>
         <div class="token-field">
           <label for="connection-repository">{{ $t('connection.repository_label') }}</label>
           <div class="token-input-wrap" :class="{ invalid: repositoryErrorKey }">
@@ -44,31 +55,31 @@
           </p>
         </div>
         <div class="token-field">
-          <label for="connection-password">{{ $t('connection.password_label') }}</label>
-          <div class="token-input-wrap" :class="{ invalid: errorKey }">
+          <label for="connection-credential">{{ $t(credentialLabelKey) }}</label>
+          <div class="token-input-wrap" :class="{ invalid: credentialErrorKey }">
             <input
-              id="connection-password"
-              ref="passwordInput"
-              v-model="passwordDraft"
-              :type="passwordVisible ? 'text' : 'password'"
-              :placeholder="$t('connection.password_placeholder')"
-              autocomplete="current-password"
+              id="connection-credential"
+              ref="credentialInput"
+              v-model="credentialDraft"
+              :type="credentialVisible ? 'text' : 'password'"
+              :placeholder="$t(credentialPlaceholderKey)"
+              :autocomplete="loginMethod === 'password' ? 'current-password' : 'off'"
               autocapitalize="none"
               spellcheck="false"
               :disabled="pending"
-              @input="passwordRequired = false; passwordErrorKey = ''"
+              @input="credentialRequired = false; credentialErrorKeyOverride = ''"
             >
-            <button type="button" class="picx-icon-button" :title="$t(passwordVisible ? 'connection.hide_password' : 'connection.show_password')" :disabled="pending" @click="passwordVisible = !passwordVisible">
-              <PicxIcon :name="passwordVisible ? 'eye-off' : 'eye'" :size="18" />
+            <button type="button" class="picx-icon-button" :title="$t(credentialVisible ? 'connection.hide_credential' : 'connection.show_credential')" :disabled="pending" @click="credentialVisible = !credentialVisible">
+              <PicxIcon :name="credentialVisible ? 'eye-off' : 'eye'" :size="18" />
             </button>
           </div>
-          <p v-if="errorKey" id="password-error" class="connection-error" role="alert">
-            {{ $t(errorKey) }}
+          <p v-if="credentialErrorKey" id="credential-error" class="connection-error" role="alert">
+            {{ $t(credentialErrorKey) }}
           </p>
         </div>
         <div class="login-actions">
           <el-button native-type="submit" :loading="pending" :disabled="pending">
-            <PicxIcon name="key-round" :size="18" />{{ $t('connection.password_continue') }}
+            <PicxIcon name="key-round" :size="18" />{{ $t('connection.login_continue') }}
           </el-button>
         </div>
       </form>
@@ -99,6 +110,7 @@ import { store } from '@/stores'
 import { cleanConnectionQuery, connectionReturnTo } from '@/utils/login-navigation'
 
 const { connection, busy, connect, restore } = useGithubConnection()
+const loginMethod = ref<'password' | 'token'>('password')
 const repositoryDraft = ref(INIT_REPO_NAME)
 const repositoryRequired = ref(false)
 const repositoryInput = useTemplateRef<HTMLInputElement>('repositoryInput')
@@ -106,19 +118,21 @@ const loggedInAccount = computed(() => {
   const config = store.getters.getUserConfigInfo
   return config.logined ? config.owner : ''
 })
-const passwordDraft = ref('')
-const passwordVisible = ref(false)
-const passwordRequired = ref(false)
-const passwordErrorKey = ref('')
+const credentialDraft = ref('')
+const credentialVisible = ref(false)
+const credentialRequired = ref(false)
+const credentialErrorKeyOverride = ref('')
 const passwordPending = ref(false)
-const passwordInput = useTemplateRef<HTMLInputElement>('passwordInput')
+const credentialInput = useTemplateRef<HTMLInputElement>('credentialInput')
 const pending = computed(() => passwordPending.value || busy.value)
 const repositoryErrorKey = computed(() => repositoryRequired.value ? 'connection.repository_required' : '')
-const errorKey = computed(() => {
-  if (passwordRequired.value)
-    return 'connection.password_required'
-  if (passwordErrorKey.value)
-    return passwordErrorKey.value
+const credentialLabelKey = computed(() => loginMethod.value === 'password' ? 'connection.password_label' : 'connection.token_label')
+const credentialPlaceholderKey = computed(() => loginMethod.value === 'password' ? 'connection.password_placeholder' : 'connection.token_placeholder')
+const credentialErrorKey = computed(() => {
+  if (credentialRequired.value)
+    return loginMethod.value === 'password' ? 'connection.password_required' : 'connection.token_required'
+  if (credentialErrorKeyOverride.value)
+    return credentialErrorKeyOverride.value
   if (passwordPending.value)
     return ''
   if (connection.value.phase !== 'failed')
@@ -136,33 +150,37 @@ const progressKey = computed(() => {
     : 'connection.validating'
 })
 
-async function submitPassword() {
+async function submitLogin() {
   if (pending.value)
     return
   repositoryRequired.value = !repositoryDraft.value.trim()
-  passwordRequired.value = !passwordDraft.value.trim()
-  passwordErrorKey.value = ''
+  credentialRequired.value = !credentialDraft.value.trim()
+  credentialErrorKeyOverride.value = ''
   if (repositoryRequired.value) {
     repositoryInput.value?.focus()
     return
   }
-  if (passwordRequired.value) {
-    passwordInput.value?.focus()
+  if (credentialRequired.value) {
+    credentialInput.value?.focus()
     return
   }
   passwordPending.value = true
   try {
-    const tokenResult = await fetchGitHubToken(passwordDraft.value)
-    if (!tokenResult.ok) {
-      passwordErrorKey.value = tokenResult.error.kind === 'unauthenticated'
-        ? 'connection.password_invalid'
-        : `request_error.${tokenResult.error.kind}`
-      return
+    let token = credentialDraft.value
+    if (loginMethod.value === 'password') {
+      const tokenResult = await fetchGitHubToken(credentialDraft.value)
+      if (!tokenResult.ok) {
+        credentialErrorKeyOverride.value = tokenResult.error.kind === 'unauthenticated'
+          ? 'connection.password_invalid'
+          : `request_error.${tokenResult.error.kind}`
+        return
+      }
+      token = tokenResult.data
     }
     passwordPending.value = false
-    if (await connect(tokenResult.data, repositoryDraft.value.trim())) {
-      passwordDraft.value = ''
-      passwordVisible.value = false
+    if (await connect(token, repositoryDraft.value.trim())) {
+      credentialDraft.value = ''
+      credentialVisible.value = false
       await router.replace(connectionReturnTo(router.currentRoute.value.query.returnTo))
     }
   }
@@ -171,13 +189,20 @@ async function submitPassword() {
   }
 }
 
+function resetCredential() {
+  credentialDraft.value = ''
+  credentialVisible.value = false
+  credentialRequired.value = false
+  credentialErrorKeyOverride.value = ''
+}
+
 async function initializeConnectionPage() {
   const query = router.currentRoute.value.query
   const target = connectionReturnTo(query.returnTo)
   if (query.focus === '1') {
     await router.replace({ path: '/', query: cleanConnectionQuery(query) })
     await nextTick()
-    passwordInput.value?.focus()
+    credentialInput.value?.focus()
     return
   }
   if (query.auto === '1') {
